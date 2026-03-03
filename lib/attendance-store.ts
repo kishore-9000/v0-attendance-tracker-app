@@ -205,13 +205,13 @@ export function getAttendanceDates(): string[] {
 /* ── CSV Export ─────────────────────────────────────────────────── */
 
 /** Export all attendance data as a CSV string and trigger download */
-export function exportAsCSV(): void {
+export function exportAsCSV(): boolean {
   const students = getStudents()
   const records = getAttendanceRecords()
   const dates = getAttendanceDates().sort()
 
   if (students.length === 0 || dates.length === 0) {
-    return
+    return false
   }
 
   // Header row
@@ -253,4 +253,6 @@ export function exportAsCSV(): void {
   link.download = `attendance_${getTodayDate()}.csv`
   link.click()
   URL.revokeObjectURL(url)
+
+  return true
 }

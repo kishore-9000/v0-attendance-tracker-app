@@ -11,17 +11,19 @@ import { useState, useMemo } from 'react'
 import { useAttendance } from '@/hooks/use-attendance'
 import { formatDate, getAttendanceForDate } from '@/lib/attendance-store'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { ClipboardList, BarChart3 } from 'lucide-react'
+import { ClipboardList, BarChart3, TrendingUp } from 'lucide-react'
 import { AppHeader } from '@/components/attendance/app-header'
 import { StatsCards } from '@/components/attendance/stats-cards'
 import { AddStudentForm } from '@/components/attendance/add-student-form'
 import { AttendanceToolbar } from '@/components/attendance/attendance-toolbar'
 import { AttendanceTable } from '@/components/attendance/attendance-table'
 import { SummaryTable } from '@/components/attendance/summary-table'
+import { AttendanceChart } from '@/components/attendance/attendance-chart'
 
 export function AttendanceDashboard() {
   const {
     students,
+    records,
     selectedDate,
     setSelectedDate,
     addStudent,
@@ -31,6 +33,7 @@ export function AttendanceDashboard() {
     getStatus,
     summaries,
     overall,
+    dates,
   } = useAttendance()
 
   /* ── Local UI state ───────────────────────────────── */
@@ -40,10 +43,12 @@ export function AttendanceDashboard() {
   /* ── Derived / computed values ───────────────────── */
 
   // Filter students by search + status
+  // Note: `records` is included as a dependency so the list re-renders
+  // after marking attendance even though getAttendanceForDate reads localStorage.
   const filteredStudents = useMemo(() => {
     let result = students
 
-    // Search by name
+    // Search by name or roll number
     if (searchQuery.trim()) {
       const query = searchQuery.toLowerCase()
       result = result.filter(
@@ -64,26 +69,29 @@ export function AttendanceDashboard() {
     }
 
     return result
-  }, [students, searchQuery, statusFilter, selectedDate])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [students, records, searchQuery, statusFilter, selectedDate])
 
-  // Count present/absent for today
+  // Count present/absent for selected date
   const presentToday = useMemo(() => {
     return students.filter(
       (s) => getAttendanceForDate(s.id, selectedDate) === 'present'
     ).length
-  }, [students, selectedDate])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [students, records, selectedDate])
 
   const absentToday = useMemo(() => {
     return students.filter(
       (s) => getAttendanceForDate(s.id, selectedDate) === 'absent'
     ).length
-  }, [students, selectedDate])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [students, records, selectedDate])
 
   return (
     <div className="flex min-h-screen flex-col bg-background">
       <AppHeader />
 
-      <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-6 px-4 py-6 md:px-6">
+      <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-4 px-4 py-5 md:gap-5 md:px-6">
         {/* Stats overview */}
         <StatsCards
           totalStudents={students.length}
@@ -95,16 +103,20 @@ export function AttendanceDashboard() {
         {/* Add student form */}
         <AddStudentForm onAdd={addStudent} />
 
-        {/* Tabs: Attendance vs Summary */}
+        {/* Tabs: Attendance / Summary / Chart */}
         <Tabs defaultValue="attendance" className="flex flex-col gap-4">
           <TabsList className="w-full sm:w-auto">
-            <TabsTrigger value="attendance" className="flex-1 sm:flex-none">
-              <ClipboardList className="h-4 w-4" />
-              Attendance
+            <TabsTrigger value="attendance" className="flex-1 sm:flex-none gap-1.5">
+              <ClipboardList className="h-3.5 w-3.5" />
+              <span>Attendance</span>
             </TabsTrigger>
-            <TabsTrigger value="summary" className="flex-1 sm:flex-none">
-              <BarChart3 className="h-4 w-4" />
-              Summary
+            <TabsTrigger value="summary" className="flex-1 sm:flex-none gap-1.5">
+              <BarChart3 className="h-3.5 w-3.5" />
+              <span>Summary</span>
+            </TabsTrigger>
+            <TabsTrigger value="trends" className="flex-1 sm:flex-none gap-1.5">
+              <TrendingUp className="h-3.5 w-3.5" />
+              <span>Trends</span>
             </TabsTrigger>
           </TabsList>
 
@@ -137,12 +149,20 @@ export function AttendanceDashboard() {
               overallPercentage={overall.percentage}
             />
           </TabsContent>
+
+          <TabsContent value="trends">
+            <AttendanceChart
+              students={students}
+              records={records}
+              dates={dates}
+            />
+          </TabsContent>
         </Tabs>
       </main>
 
       {/* Footer */}
-      <footer className="border-t border-border bg-card py-4 text-center text-xs text-muted-foreground">
-        <p>Attendance Tracker System &middot; Data stored locally in your browser</p>
+      <footer className="border-t border-border bg-card py-3 text-center text-[11px] text-muted-foreground">
+        <p>Attendance Tracker &middot; Data stored locally in your browser</p>
       </footer>
     </div>
   )

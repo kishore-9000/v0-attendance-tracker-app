@@ -3,7 +3,7 @@
 /**
  * AttendanceToolbar
  * Controls for date selection, search, filter by status,
- * and "Mark All Present" action.
+ * and "Mark All Present" action with toast feedback.
  */
 
 import { CalendarDays, CheckCheck, Search, Filter } from 'lucide-react'
@@ -17,6 +17,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import { toast } from 'sonner'
 
 interface AttendanceToolbarProps {
   selectedDate: string
@@ -39,9 +40,14 @@ export function AttendanceToolbar({
   onMarkAllPresent,
   hasStudents,
 }: AttendanceToolbarProps) {
+  function handleMarkAll() {
+    onMarkAllPresent()
+    toast.success('All students marked present')
+  }
+
   return (
-    <Card className="gap-0 py-3">
-      <CardContent className="px-4 md:px-6">
+    <Card className="gap-0 py-0">
+      <CardContent className="px-4 py-3 md:px-6">
         <div className="flex flex-col gap-3">
           {/* Top row: Date picker + Mark All Present */}
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -58,7 +64,7 @@ export function AttendanceToolbar({
             <Button
               variant="default"
               size="sm"
-              onClick={onMarkAllPresent}
+              onClick={handleMarkAll}
               disabled={!hasStudents}
             >
               <CheckCheck className="h-4 w-4" />
@@ -72,15 +78,15 @@ export function AttendanceToolbar({
               <Search className="absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input
                 type="text"
-                placeholder="Search by name..."
+                placeholder="Search by name or roll number..."
                 value={searchQuery}
                 onChange={(e) => onSearchChange(e.target.value)}
                 className="pl-9"
-                aria-label="Search students by name"
+                aria-label="Search students"
               />
             </div>
             <div className="flex items-center gap-2">
-              <Filter className="h-4 w-4 text-muted-foreground" />
+              <Filter className="h-4 w-4 shrink-0 text-muted-foreground" />
               <Select
                 value={statusFilter}
                 onValueChange={(val) => onStatusFilterChange(val as 'all' | 'present' | 'absent')}
